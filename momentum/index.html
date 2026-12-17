@@ -630,7 +630,7 @@ let pk=0;
 function freshRival(){Object.assign(link,{n:-1,at:now(),rtt:0,shot:null,hit:null,vo:null});voids.length=0;got.clear();match=want=rivWant=0;ready=false;sent.length=hits.length=0;riv.deaths=me.deaths=0;riv.alive=false;riv.life=-1}
 function recv(g){if(!g||typeof g!=='object')return;const t=now(),n=num(g.n,0,1e12);if(n<=link.n&&link.n-n<5000)return;link.n=n;link.at=t;quiet=0;
   if(Array.isArray(g.e)){const q=t-num(g.e[0],0,1e12)-num(g.e[1],0,1e6);if(q>0&&q<3000)link.rtt=link.rtt?lerp(link.rtt,q,.1):q}
-  rivName=txt(g.nm)||'Friend';if(link.ver!==g.vr){link.ver=g.vr;lobby()}rivWant=num(g.w,0,1e6);const rr=!!g.r;if(rr!==link.ready){link.ready=rr;lobby()}
+  const nm=txt(g.nm)||'Friend';if(nm!==rivName){rivName=nm;lobby()}if(link.ver!==g.vr){link.ver=g.vr;lobby()}rivWant=num(g.w,0,1e6);const rr=!!g.r;if(rr!==link.ready){link.ready=rr;lobby()}
   if(Array.isArray(g.c)){const v=num(g.c[0],0,1e15);if(v>rulesV){rulesV=v;RULES.forEach((r,i)=>R[r[0]]=num(g.c[i+1],r[2],r[3],r[5]));drawRules()}}
   if(Array.isArray(g.p)&&Array.isArray(g.v)&&Array.isArray(g.o)){link.tx=num(g.p[0],-60,60);link.ty=num(g.p[1],-40,60);link.tz=num(g.p[2],-60,60);riv.vx=num(g.v[0],-60,60);riv.vy=num(g.v[1],-60,60);riv.vz=num(g.v[2],-60,60);riv.ty=num(g.o[0],-1e4,1e4);riv.pitch=num(g.o[1],-1.6,1.6)}
   const f=num(g.f,0,1023)|0,was=[riv.od,riv.ph,riv.aw,riv.slam];riv.side=f&32?1:f&64?-1:0;riv.od=!!(f&1);riv.sl=!!(f&2);riv.prot=f&4?1:0;riv.gr=!!(f&8);riv.h=f&16?LOW:TALL;riv.m=num(g.m,0,100);riv.oc=num(g.oc,0,20);riv.ph=f&128?1:0;riv.aw=f&256?1:0;riv.slam=f&512?0:null;
@@ -781,7 +781,7 @@ for(const k of['roll','spd']){$(k).checked=pref[k];$(k).onchange=e=>{pref[k]=e.t
 const cell=(h,a,b)=>{const e=document.createElement('div');for(const t of[a,b,'']){const x=document.createElement('span');x.textContent=t;e.append(x)}h.append(e);return e};
 const slots=[cell($('bar'),1,'Rifle'),cell($('bar'),2,'Empty')],pows=[['E','Dash'],['Q','Grapple'],['F','Burst']].map(a=>cell($('pow'),...a));
 const arc=document.querySelector('#ring .m'),cst=document.querySelector('#ring .cost'),LEN=2*Math.PI*58;for(const c of[arc,cst])c.setAttribute('transform','rotate(-90 66 66)');
-let offer=null,stride=0,away=0,lastStep=0,lean=0,acc=0,last=0,sendT=0,rollA=0,kick=0,walk=0,lastCt=9,recoil=0;
+let drawn=0,offer=null,stride=0,away=0,lastStep=0,lean=0,acc=0,last=0,sendT=0,rollA=0,kick=0,walk=0,lastCt=9,recoil=0;
 function tick(){
   if(phase!=='play')return;
   const live=locked&&$('panel').hidden;
@@ -793,7 +793,7 @@ function tick(){
   for(const[f,who]of mode==='bot'?[[me,'me'],[riv,'riv']]:[[me,'me']])if(f.sw){const e=foeOf(who),d=aim(f),t=[e.x-f.x,e.y+e.h*.5-f.y-f.eye,e.z-f.z],l=hyp(...t)||1;
     if(e.alive&&l<2.9&&(t[0]*d[0]+t[1]*d[1]+t[2]*d[2])/l>.35&&clearLine([f.x,f.y+f.eye,f.z],[e.x,e.y+e.h*.5,e.z])){strike(who,f.sw.id,R.d3,d[0]*6,3,d[2]*6);f.sw=null}else if((f.sw.t-=H)<=0)f.sw=null}
   if(me.deaths>=R.goal||riv.deaths>=R.goal)finish()}
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+function frame(t){requestAnimationFrame(frame);drawn=now();const dt=Math.min(.05,(t-last)/1000||0);last=t;
   if(net){net.tick();sendT+=dt;if(sendT>(phase==='play'||phase==='count'?1/32:.1)){sendT=0;net.send(packet())}quiet+=dt}
   const run=mode==='net'||locked;
   if(phase==='count'&&run){ct-=dt;const c=Math.ceil(ct);if(c!==lastCt){lastCt=c;if(c>0&&c<4)snd('tick')}say(ct>3?rivName:String(Math.max(1,c)),ct>3?`${ABIL[riv.ab].n}. First to ${R.goal}`:'',.3);if(ct<=0){phase='play';lastCt=9;say('Go','',.7);snd('go')}}
@@ -869,7 +869,7 @@ if(!ren){$('bBot').disabled=$('bFriend').disabled=true}
 if(inClaude)window.claude.use('room').then(r=>{room=r;roomState=r?'ok':'none';if(r)r.onPeers(c=>{const o=c.peers.filter(p=>!p.sameTab&&p.kind==='viewer').length;if(ren)$('here').textContent=o?(o===1?'Someone else has':o+' others have')+' this page open now.':''},()=>{roomState='none'});if(mode==='net'&&phase==='lobby')goNet()},()=>{roomState='none';lobby()});
 const h0=tidy(location.hash);if(!inClaude&&h0.length===8&&ren){mode='net';phase='lobby';show('net');meet(h0)}
 // a tab in the background stops drawing, so it checks in on a timer instead
-setInterval(()=>{if(document.hidden&&net?.has())net.send(packet())},1000);
+setInterval(()=>{if(net?.has()&&now()-drawn>900)net.send(packet())},1000);
 requestAnimationFrame(frame);
 }
 </script>
